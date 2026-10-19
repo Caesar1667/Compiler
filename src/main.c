@@ -14,13 +14,13 @@ void binary_display(uint32_t value)
     {
         printf("%d", (value >> i) & 1);
 
-        if(i % 4 == 0 && i != 0)
-        {
-            printf(" ");
-        }
+        // if(i % 4 == 0 && i != 0)
+        // {
+        //     printf(" ");
+        // }
     }
 
-    printf("\n");
+    printf(" ");
 }
 
 static void write_msb_first(FILE *fp, uint32_t value)
@@ -94,11 +94,11 @@ int main(int argc, char *argv[])
             // return 1;
         }
 
-        printf("Instruction: %s\n", instruction.name);
-        printf("Hexadecimal:    0x%08X\n", encoded);
-        printf("Binary:    ");
+        // printf("Instruction: %s\n", instruction.name);
+        // printf("Hexadecimal:    0x%08X\n", encoded);
+        // printf("");
         binary_display(encoded);
-        printf("\n");
+        // printf("\n");
 
         if(bin != NULL)
         {

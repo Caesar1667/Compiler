@@ -233,6 +233,11 @@ int validate_instruction(const ParsedInstruction *instruction)
         return 1;
     }
     
+    if(strcmp(instruction->name, "READ_RESULTS") == 0)
+    {
+        return (instruction->arg_count == 0);
+    }
+    
     if(!strcmp(instruction->name, "SET_MODE"))
     {
         if(instruction->arg_count != 1)
