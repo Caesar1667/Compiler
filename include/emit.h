@@ -21,12 +21,12 @@ int emit_set_quant_params(InstructionStream *stream, int scale, int shift, int z
 int emit_set_rope_pos(InstructionStream *stream, int position);
 int emit_clear_ssm_sate(InstructionStream *stream);
 int emit_load_weight_burst(InstructionStream *stream, int address, int8_t weight);
-int emit_flush_weight(InstructionStream *stream);
+int emit_flush_weights(InstructionStream *stream);
 int emit_load_act(InstructionStream *stream, int row, int8_t value);
 int emit_run(InstructionStream *stream, int clear_acc);
 int emit_load_instr(InstructionStream *stream, int address, int opcode, int dst_reg, int src_reg, int src2_reg, int unit_id);
 int emit_run_program(InstructionStream *stream, int prog_len);
 int emit_read_results(InstructionStream *stream);
-int emit_write_binary(InstructionStream *stream, const char *filepath);
+int emit_write_binary(const InstructionStream *stream, const char *filepath);
 
 #endif
