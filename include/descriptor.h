@@ -19,11 +19,18 @@ typedef enum
     APPROX_ETA_II = 1
 } ApproxMode;
 
+typedef enum
+{
+    WEIGHT_LAYOUT_NK = 0,
+    WEIGHT_LAYOUT_KN = 1
+} WeightLayout;
+
 typedef struct 
 {
     LayerType type;
 
     int K, M, N;
+    WeightLayout weight_layout;
     ApproxMode approx_mode;
 
     int rescale_shift, quant_scale, quant_shift, quant_zero_point;

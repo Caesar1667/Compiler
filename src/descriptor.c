@@ -16,6 +16,12 @@ int validate_layer_descriptor(const LayerDescriptor *desc)
         return 0;
     }
 
+    if(desc->weight_layout != WEIGHT_LAYOUT_NK && desc->weight_layout != WEIGHT_LAYOUT_KN)
+    {
+        fprintf(stderr, "Error: Invalid weight layout (%d).\n", (int)desc->weight_layout);
+        return 0;
+    }
+
     if(desc->rescale_shift < 0 || desc->rescale_shift > 31)
     {
         fprintf(stderr, "Error: Rescale shift (%d) out of range [0, 31].\n", desc->rescale_shift);
