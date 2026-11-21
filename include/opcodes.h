@@ -53,13 +53,24 @@
 #define PARAM_GAMMA         2
 #define PARAM_BETA          3
 
-
+#ifndef ROWS
 #define ROWS                32
+#endif
+#ifndef COLS
 #define COLS                32
+#endif
+#ifndef DATA_WIDTH
 #define DATA_WIDTH          8
+#endif
+#ifndef PIPE_WIDTH
 #define PIPE_WIDTH          16
+#endif
+#ifndef PROG_DEPTH
 #define PROG_DEPTH          64
+#endif
+#ifndef N_POS
 #define N_POS               32
+#endif
 
 
 #endif
