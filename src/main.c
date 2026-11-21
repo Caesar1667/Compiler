@@ -41,6 +41,7 @@ int main(int argc, char *argv[])
     ParsedInstruction instruction;
     uint32_t encoded;
     int line_num = 0;
+    int error_count = 0;
 
     if(argc < 2 || argc > 3)
     {
@@ -49,10 +50,10 @@ int main(int argc, char *argv[])
     }
 
     file = fopen(argv[1], "r");
-
     if(file == NULL)
     {
         printf("Error: Could not open the file '%s'\n", argv[1]);
+        return 1;
     }
 
     if(argc == 3)
@@ -69,19 +70,29 @@ int main(int argc, char *argv[])
     while(fgets(line, sizeof(line), file) != NULL)
     {
         line_num++;
-
-        if(!parse_instruction(line, &instruction))
+        int parse_status = parse_instruction(line, &instruction);
+        if(parse_status == 0)
         {
-            printf("Error: Could not parse line: %s", line);
-            fclose(file);
-            return 1;
+            continue;
         }
+        if(parse_status < 0)
+        {
+            printf("Error [Line %d]: Could not parse line: %s", line_num, line);
+        }
+
+        // if(!parse_instruction(line, &instruction))
+        // {
+        //     printf("Error: Could not parse line: %s", line);
+        //     fclose(file);
+        //     return 1;
+        // }
 
         // printf("Instruction: %s\n", instruction.name);
 
         if(!validate_instruction(&instruction))
         {
             printf("Error [Line %d]: Invalid instruction: %s\n\n", line_num, instruction.name);
+            error_count++;
             // fclose(file);
             // return 1;
             continue;
@@ -90,8 +101,10 @@ int main(int argc, char *argv[])
         if(!encode_instruction(&instruction, &encoded))
         {
             printf("Error [Line %d]: Encoder not implemented for %s\n", line_num, instruction.name);
+            error_count++;
             // fclose(file);
             // return 1;
+            continue;
         }
 
         printf("Instruction: %s\n", instruction.name);
@@ -100,7 +113,7 @@ int main(int argc, char *argv[])
         binary_display(encoded);
         printf("\n");
 
-        if(bin != NULL)
+        if(bin != NULL && error_count == 0)
         {
             write_msb_first(bin, encoded);
         }   
@@ -110,7 +123,15 @@ int main(int argc, char *argv[])
     if(bin != NULL)
     {
         fclose(bin);
-        printf("Binary output successfully written to '%s'\n", argv[2]);
+        if(error_count > 0)
+        {
+            remove(argv[2]);
+            printf("Assembly failed with %d error(s).\n", error_count);
+            return 1;
+        }else
+        {
+            printf("Binary output sucessfully written to '%s'\n", argv[2]);
+        }
     }
     return 0;
 }
