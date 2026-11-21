@@ -37,9 +37,10 @@ int parse_instruction(const char *line, ParsedInstruction *instruction)
 
     if(line == NULL || instruction == NULL)
     {
-        return 0;
+        return -1;
     }
 
+    instruction->name[0] = '\0';
     instruction->arg_count = 0;
 
     strncpy(buffer, line, sizeof(buffer) - 1);
@@ -67,26 +68,35 @@ int parse_instruction(const char *line, ParsedInstruction *instruction)
 
     *paren_open = '\0';
     name_token = trim_whitespace(clean_line);
+    if(name_token[0] == '\0')
+    {
+        return -1;
+    }
     strncpy(instruction->name, name_token, MAX_INSTRUCTION_NAME - 1);
     instruction->name[MAX_INSTRUCTION_NAME - 1] = '\0';
 
     paren_close = strrchr(paren_open + 1, ')');
     if(paren_close != NULL)
     {
-        *paren_close = '\0';
+        return -1;
     }
-
+    *paren_close = '\0';
+    
     char *args_str = paren_open + 1;
     if(!strcmp(instruction->name, "LOAD_INSTR"))
     {
         char *first_comma = strchr(args_str, ',');
         if(first_comma == NULL)
         {
-            return 0;
+            return -1;
         }
         *first_comma = '\0';
 
         char *addr = trim_whitespace(args_str);
+        if(addr[0] == '\0')
+        {
+            return -1;
+        }
         strncpy(instruction->args[0], addr, MAX_ARG_LENGTH - 1);
         instruction->args[0][MAX_ARG_LENGTH - 1] = '\0';
         instruction->arg_count = 1;

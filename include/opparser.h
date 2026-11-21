@@ -12,7 +12,6 @@ typedef struct
     int arg_count;
 } ParsedInstruction;
 
-
 int parse_instruction(const char *line, ParsedInstruction *instruction);
 
 #endif
