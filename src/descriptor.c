@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "descriptor.h"
+#include "opcodes.h"
 
 int validate_layer_descriptor(const LayerDescriptor *desc)
 {
@@ -15,7 +16,7 @@ int validate_layer_descriptor(const LayerDescriptor *desc)
         return 0;
     }
 
-    if(desc->rescale_shift < 0 || desc->rescale_shift > 32)
+    if(desc->rescale_shift < 0 || desc->rescale_shift > 31)
     {
         fprintf(stderr, "Error: Rescale shift (%d) out of range [0, 31].\n", desc->rescale_shift);
         return 0;
@@ -44,7 +45,7 @@ int validate_layer_descriptor(const LayerDescriptor *desc)
 
     if(desc->type == LAYER_ROPE_BLOCK)
     {
-        if(desc->rope_position < 0 || desc->rope_position >= 32)
+        if(desc->rope_position < 0 || desc->rope_position >= N_POS)
         {
             fprintf(stderr, "Error: RoPE position (%d) out of bounds [0, 31].\n", desc->rope_position);
             return 0;
