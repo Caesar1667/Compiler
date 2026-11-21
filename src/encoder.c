@@ -4,29 +4,61 @@
 #include "opcodes.h"
 #include "validator.h"
 
+static unsigned int clog2_u32(unsigned int n)
+{
+    unsigned int bits = 0;
+    unsigned int v;
+
+    if(n > 0)
+    {
+        v = n - 1u;
+    }else 
+    {
+        v = 0u;
+    }
+
+    while(v > 0)
+    {
+        bits++;
+        v >>= 1;
+    }
+    if(bits > 0)
+    {
+        return bits;
+    }
+
+    return 1u;
+}
+
+//0x1
 uint32_t encode_load_weight(int row, int col, int data)
 {
     uint32_t instruction = 0;
+    uint32_t row_mask = (1u << clog2_u32(ROWS)) - 1u;
+    uint32_t col_mask = (1u << clog2_u32(COLS)) - 1u;
 
     instruction |= (((uint32_t)LOAD_WEIGHT & 0xF) << 28);
-    instruction |= (((uint32_t)row & 0x1F) << 16);
-    instruction |= (((uint32_t)col & 0x1F) << 8);
+    instruction |= (((uint32_t)row & row_mask) << 16);
+    instruction |= (((uint32_t)col & col_mask) << 8);
     instruction |= ((uint32_t)data & 0xFF);
 
     return instruction;
 }
 
+//0x2
 uint32_t encode_load_act(int row, int data)
 {
     uint32_t instruction = 0;
+    uint32_t row_mask = (1u << clog2_u32(ROWS)) - 1u;
 
     instruction |= (((uint32_t)LOAD_ACT & 0xF) << 28);
-    instruction |= (((uint32_t)row & 0x1F) << 16);
+    instruction |= (((uint32_t)row & row_mask) << 16);
     instruction |= ((uint32_t)data & 0xFF);
 
     return instruction;
 }
 
+//0x3
 uint32_t encode_run(int clear_acc)
 {
     uint32_t instruction = 0;
@@ -41,6 +73,7 @@ uint32_t encode_run(int clear_acc)
     return instruction;
 }
 
+//0x4
 uint32_t encode_read_results(void)
 {
     uint32_t instruction = 0;
@@ -78,6 +111,7 @@ uint32_t encode_pipeline_instr(int opcode, int dst_reg, int src_reg, int src2_re
 uint32_t encode_load_instr(int address, int opcode, int dst_reg, int src_reg, int src2_reg, int unit_id)
 {
     uint32_t instruction = 0;
+    uint32_t addr_mask = (1u << clog2_u32(PROG_DEPTH)) - 1u;
     uint32_t pipeline = encode_pipeline_instr
                         (
                             opcode,
@@ -88,7 +122,7 @@ uint32_t encode_load_instr(int address, int opcode, int dst_reg, int src_reg, in
                         );
 
     instruction |= (((uint32_t)LOAD_INSTR & 0xF) << 28);
-    instruction |= (((uint32_t)address & 0x3F) << 17);
+    instruction |= (((uint32_t)address & addr_mask) << 17);
     instruction |= (pipeline & 0x1FFFF);
     
     return instruction;
@@ -99,8 +133,8 @@ uint32_t encode_run_program(int prog_len)
 {
     uint32_t instruction = 0;
 
-    instruction |= ((uint32_t)RUN_PROGRAM << 28);
-    instruction |= (uint32_t)prog_len;
+    instruction |= (((uint32_t)RUN_PROGRAM & 0xF)<< 28);
+    instruction |= ((uint32_t)prog_len & 0xFF);
 
     return instruction;
 }
@@ -111,7 +145,7 @@ uint32_t encode_set_rescale(int shift)
     uint32_t instruction = 0;
 
     instruction |= (((uint32_t)SET_RESCALE & 0xF) << 28);
-    instruction |= (((uint32_t)shift & 0x1F) & 0x1F);
+    instruction |= ((uint32_t)shift & 0x1F);
 
     return instruction;
 }
@@ -120,10 +154,12 @@ uint32_t encode_set_rescale(int shift)
 uint32_t encode_load_ssm_coef(int coef_selector, int channel, int coefficient)
 {
     uint32_t instruction = 0;
+    unsigned int ch_bits = clog2_u32(COLS);
+    uint32_t ch_mask = (1u << ch_bits) - 1u;
 
     instruction |= (((uint32_t)LOAD_SSM_COEF & 0xF) << 28);
     instruction |= (((uint32_t)coef_selector & 0x3) << 26);
-    instruction |= (((uint32_t)channel & 0x1F) << 21);
+    instruction |= (((uint32_t)channel & ch_mask) << (26u - ch_bits));
     instruction |= ((uint32_t)coefficient & 0xFFFF);
 
     return instruction;
@@ -143,9 +179,10 @@ uint32_t encode_clear_ssm_state(void)
 uint32_t encode_set_rope_pos(int position)
 {
     uint32_t instruction = 0;
+    uint32_t pos_mask = (1u << clog2_u32(N_POS)) - 1u;
 
     instruction |= (((uint32_t)SET_ROPE_POS & 0xF) << 28);
-    instruction |= ((uint32_t)position & 0x1F);
+    instruction |= ((uint32_t)position & pos_mask);
     
     return instruction;
 }
@@ -154,10 +191,12 @@ uint32_t encode_set_rope_pos(int position)
 uint32_t encode_load_bn_param(int param_selector, int channel, int param)
 {
     uint32_t instruction = 0;
+    unsigned int ch_bits = clog2_u32(COLS);
+    uint32_t ch_mask = (1u << ch_bits) - 1u;
 
     instruction |= (((uint32_t)LOAD_BN_PARAM & 0xF) << 28);
     instruction |= (((uint32_t)param_selector & 0x3) << 26);
-    instruction |= (((uint32_t)channel & 0x1F) << 21);
+    instruction |= (((uint32_t)channel & ch_mask) << (26u - ch_bits));
     instruction |= ((uint32_t)param & 0xFFFF);
 
     return instruction;
@@ -180,9 +219,10 @@ uint32_t encode_set_quant_params(int scale, int shift, int zero_point)
 uint32_t encode_load_weight_burst(int address, int weight)
 {
     uint32_t instruction = 0;
+    uint32_t addr_mask = (1u << clog2_u32(ROWS * COLS)) - 1u;
 
     instruction |= (((uint32_t)LOAD_WEIGHT_BURST & 0xF) << 28);
-    instruction |= (((uint32_t)address & 0x3FF) << 8); 
+    instruction |= (((uint32_t)address & addr_mask) << 8); 
     instruction |= ((uint32_t)weight & 0xFF);
 
     return instruction;
@@ -200,19 +240,20 @@ uint32_t encode_flush_weights(void)
 
 int encode_instruction(const ParsedInstruction *instruction, uint32_t *encoded)
 {
-    int args[MAX_ARGS], i;
+    int args[MAX_ARGS] = {0};
+    int i;
 
     if(instruction == NULL || encoded == NULL)
     {
         return 0;
     }
 
-    for(i = 0; i < instruction->arg_count; i++)
+    for(i = 0; i < instruction->arg_count && i < MAX_ARGS; i++)
     {
         char *end;
         long value = strtol(instruction->args[i], &end, 0);
 
-        if(*end != '\0')
+        if(end == instruction->args[i] || *end != '\0')
         {
             args[i] = 0;
         }else
