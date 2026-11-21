@@ -152,13 +152,13 @@ int parse_int(const char *token, int *value)
     char *end;
     long result;
 
-    if(token == NULL || value == NULL)
+    if(token == NULL || token[0] == '\0' || value == NULL)
     {
         return 0;
     }
 
     result = strtol(token, &end, 0);
-    if(*end != '\0')
+    if(end == token || *end != '\0')
     {
         return 0;
     }
