@@ -44,9 +44,10 @@ int main(int argc, char *argv[])
     {
         fprintf(stderr, "Error: Binary file size (%ld bytes) must be a non-zero multiple of 4 bytes.\n", file_size);
         fclose(fp);
+        return 1;
     }
 
-    uint8_t *send_buffer = (uint8_t *)malloc(file_size);
+    uint8_t *send_buffer = (uint8_t *)malloc((size_t)file_size);
     if(!send_buffer)
     {
         fprintf(stderr, "Memory allocation error.\n");
@@ -54,7 +55,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    if(fread(send_buffer, 1, file_size, fp) != (size_t)file_size)
+    if(fread(send_buffer, 1, (size_t)file_size, fp) != (size_t)file_size)
     {
         fprintf(stderr, "Failed to read full program file.\n");
         free(send_buffer);
@@ -67,7 +68,7 @@ int main(int argc, char *argv[])
     for(long i = 0; i < file_size; i += 4)
     {
         uint8_t opcode = (send_buffer[i] >> 4) & 0x0F;
-        if(opcode == 0x04)
+        if(opcode == READ_RESULTS)
         {
             expect_readback = 1;
             break;
@@ -82,10 +83,10 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    libusb_device_handle *dev_handle = libusb_open_device_with_vid_pid(ctx, USB_VENDOR_ID, USB_PRODUCT_ID);
+    libusb_device_handle *dev_handle = libusb_open_device_with_vid_pid(ctx, vid, pid);
     if(!dev_handle)
     {
-        fprintf(stderr, "Error: Device not found (VID: 0x%04X, PID: 0x%04X)\n", USB_VENDOR_ID, USB_PRODUCT_ID);
+        fprintf(stderr, "Error: Device not found (VID: 0x%04X, PID: 0x%04X)\n", vid, pid);
         libusb_exit(ctx);
         free(send_buffer);
         return 1;
@@ -109,7 +110,7 @@ int main(int argc, char *argv[])
 
     int actual_length = 0;
     int r = libusb_bulk_transfer(dev_handle, ENDPOINT_OUT, send_buffer, (int)file_size, &actual_length, TIMEOUT_MS);
-    if(r < 0 || actual_length != file_size)
+    if(r < 0 || (long)actual_length != file_size)
     {
         fprintf(stderr, "Error sending data: libusb code %d, actual sent: %d\n", r, actual_length);
     }else
@@ -117,31 +118,36 @@ int main(int argc, char *argv[])
         printf("Transmission complete (%d bytes sent).\n", actual_length);
     }
 
-    if(expect_readback && r == 0)
+    if(expect_readback && r == 0 && (long)actual_length == file_size)
     {
-        printf("Reading back %d result words (128 bytes) from FPGA...\n", COLS);
-        
         int rx_size = COLS * 4;
-        uint8_t rx_buffer[128];
-        actual_length = 0;
-
-        r = libusb_bulk_transfer(dev_handle, ENDPOINT_IN, rx_buffer, rx_size, &actual_length, TIMEOUT_MS);
-        if(r < 0)
+        uint8_t *rx_buffer = (uint8_t *)malloc((size_t)rx_size);
+        if(!rx_buffer)
         {
-            fprintf(stderr, "Error receiving results: libusb code %d\n", r);
+            fprintf(stderr, "Memory allocation error for rx_buffer.\n");
         }else
         {
-            printf("Received %d bytes. Unpacked Channel Outputs:\n", actual_length);
-            for(int i = 0; i < actual_length; i += 4)
+            printf("Reading back %d result words (128 bytes) from FPGA...\n", COLS);
+            actual_length = 0;
+            r = libusb_bulk_transfer(dev_handle, ENDPOINT_IN, rx_buffer, rx_size, &actual_length, TIMEOUT_MS);
+            if(r < 0)
             {
-                uint32_t raw_word = ((uint32_t)rx_buffer[i]     << 24) |
-                                    ((uint32_t)rx_buffer[i + 1] << 16) |
-                                    ((uint32_t)rx_buffer[i + 2] << 8)  |
-                                    ((uint32_t)rx_buffer[i + 3]);
-
-                int32_t signed_value = (int32_t)raw_word;
-                printf("    Channel [%2d]: Raw = 0x%08X (%7d) | Q8.8 = %8.4f\n", i / 4, raw_word, signed_value, (double)signed_value / 256.0);
+                fprintf(stderr, "Error receiving results: libusb code %d\n", r);
+            }else
+            {
+                printf("Received %d bytes. Unpacked Channel Outputs:\n", actual_length);
+                for(int i = 0; i < actual_length; i += 4)
+                {
+                    uint32_t raw_word = ((uint32_t)rx_buffer[i]     << 24) |
+                                        ((uint32_t)rx_buffer[i + 1] << 16) |
+                                        ((uint32_t)rx_buffer[i + 2] << 8)  |
+                                        ((uint32_t)rx_buffer[i + 3]);
+    
+                    int32_t signed_value = (int32_t)raw_word;
+                    printf("    Channel [%2d]: Raw = 0x%08X (%7d) | Q8.8 = %8.4f\n", i / 4, raw_word, signed_value, (double)signed_value / 256.0);
+                }
             }
+            free(rx_buffer);
         }
     }
 
